@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="干支暦">
+<title>干支暦</title>
+<style>
+:root{
+  --font-sans:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","ヒラギノ丸ゴ ProN",system-ui,-apple-system,"Yu Gothic","Meiryo",sans-serif;
+  --font-serif:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  --font-mono:ui-monospace,"SF Mono","Source Han Code JP",monospace;
+  --paper:#FAF8F5; --surface:#FFFFFF; --surface-alt:#F1ECE3;
+  --ink-900:#211D18; --ink-500:#6B6355; --ink-400:#8C8474;
+  --border:#DED4C2; --border-strong:#C9BCA4;
+  --primary:#2C5F7C; --secondary:#B8763C; --success:#5A8A6B; --warning:#D4943A; --error:#B85450;
+  --good:#B5362F; --bad:#211D18;
+  --text:var(--ink-900); --text-muted:var(--ink-500); --text-subtle:var(--ink-400);
+  --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px;
+  --shadow-md:0 4px 14px rgba(33,29,24,.08),0 1px 3px rgba(33,29,24,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#16130F;--surface:#211C16;--surface-alt:#2A241C;--ink-900:#F1EADD;
+    --ink-500:#A99E8B;--ink-400:#8A8072;--border:#3A3228;--border-strong:#4E4536;
+    --primary:#7FB2CE;--secondary:#D9A06A;--good:#F08A80;--bad:#F1EADD;
+    --shadow-md:0 4px 14px rgba(0,0,0,.4);}
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font-sans);color:var(--text);background:var(--paper);line-height:1.6;
+  -webkit-font-smoothing:antialiased;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--border);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.top .in{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.top h1{font-family:var(--font-serif);font-size:20px;font-weight:600;letter-spacing:.1em;margin:0;flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver{font-family:var(--font-mono);font-size:11px;color:var(--text-subtle)}
+main{max-width:880px;margin:0 auto;padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;
+  border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;font-size:14px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#10202A}}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary);padding:8px 6px}
+.btn.danger{color:var(--error);border-color:color-mix(in srgb,var(--error) 40%,var(--border))}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:18px;
+  box-shadow:var(--shadow-md);margin:0 0 16px}
+.card h2{font-family:var(--font-serif);font-size:17px;font-weight:600;letter-spacing:.08em;margin:0 0 12px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h2 small{font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--text-muted);letter-spacing:0}
+.muted{color:var(--text-muted);font-size:13px}
+.note{background:var(--surface-alt);border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;color:var(--text-muted);margin-top:12px}
+.warn{background:color-mix(in srgb,var(--warning) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--warning) 45%,var(--border));
+  border-radius:var(--r-md);padding:10px 12px;font-size:13px;margin-top:12px}
+
+/* 一覧 */
+.plist{display:flex;flex-direction:column;gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.plist button{width:100%;text-align:left;display:flex;align-items:center;gap:14px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;cursor:pointer;box-shadow:var(--shadow-md)}
+.plist .nm{font-size:17px;font-weight:600}
+.plist .bd{font-size:12.5px;color:var(--text-muted)}
+.plist .kz{margin-left:auto;font-family:var(--font-serif);font-size:15px;color:var(--primary);white-space:nowrap}
+.empty{text-align:center;padding:36px 12px;color:var(--text-muted)}
+
+/* 入力 */
+.form{display:grid;gap:14px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--text-muted)}
+.form input,.form textarea{min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:var(--r-md);
+  background:var(--surface);font-size:16px;width:100%}
+.form .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+
+/* 鑑定 */
+.pillars{display:grid;grid-template-columns:auto repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.pillars>div{padding:9px 8px;text-align:center;border-top:1px solid var(--border)}
+.pillars>div:nth-child(-n+4){border-top:0;background:var(--surface-alt);font-size:12px;color:var(--text-muted)}
+.pillars .lb{text-align:left;font-size:12px;color:var(--text-muted);background:var(--surface-alt);white-space:nowrap}
+.pillars .kan{font-family:var(--font-serif);font-size:26px;letter-spacing:.08em;line-height:1.3}
+.pillars .big{font-family:var(--font-serif);font-size:19px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hexbox{display:flex;align-items:center;gap:18px}
+.hexname{font-family:var(--font-serif);font-size:26px;letter-spacing:.08em;line-height:1.3}
+.hexsub{font-size:13px;color:var(--text-muted)}
+.now{background:color-mix(in srgb,var(--secondary) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--secondary) 40%,var(--border));
+  border-radius:var(--r-md);padding:10px 12px;margin:0 0 12px;font-size:14px}
+.now b{font-size:16px}
+table.un{width:100%;border-collapse:collapse;font-size:14px}
+table.un th{font-size:11.5px;font-weight:400;color:var(--text-muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--border-strong)}
+table.un td{padding:7px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+table.un tr:last-child td{border-bottom:0}
+table.un .mk{font-size:17px;width:2em;text-align:center}
+table.un .no{width:2.2em;text-align:right;color:var(--text-muted);font-family:var(--font-mono);font-size:12.5px}
+table.un .sh{font-family:var(--font-serif);font-size:18px;width:2em;text-align:center}
+table.un .mean{white-space:nowrap}
+table.un tr.cur td{background:color-mix(in srgb,var(--secondary) 13%,var(--surface))}
+table.un tr.kb .mk,table.un tr.kb .sh{color:var(--text)}
+.yrs{display:flex;flex-wrap:wrap;gap:4px 8px;font-family:var(--font-mono);font-size:12.5px;color:var(--text-muted)}
+.yrs .past{opacity:.55}
+.yrs .this{color:var(--text);font-weight:600;background:var(--secondary);color:#fff;border-radius:4px;padding:0 5px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--border-strong);border-radius:999px;padding:0 8px;margin-left:6px;color:var(--text-muted);white-space:nowrap}
+.tag.cur{background:var(--secondary);border-color:var(--secondary);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text-muted);margin-top:10px}
+.houi{display:block;width:100%;max-width:340px;margin:0 auto}
+.houi text{font-family:var(--font-serif)}
+table.r52 td.pd{white-space:nowrap;font-family:var(--font-mono);font-size:12.5px}
+.foot{max-width:880px;margin:8px auto 0;padding:0 16px;font-size:11px;color:var(--text-subtle);line-height:1.7}
+.foot a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink-900);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:13px;z-index:20;
+  opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media (max-width:720px){
+  main{padding:12px}
+  .card{padding:14px;border-radius:var(--r-lg)}
+  .two{grid-template-columns:1fr;gap:0}
+  .pillars .kan{font-size:23px}
+  table.un .mean{white-space:normal}
+  .hexname{font-size:23px}
+}
+@media print{.top .row,.noprint{display:none!important}.card{box-shadow:none;break-inside:avoid}}
+</style>
+
+<header class="top"><div class="in">
+  <button class="btn ghost" id="back" hidden aria-label="一覧へ戻る">‹ 一覧</button>
+  <h1 id="title">干支暦</h1>
+  <span class="ver" id="ver"></span>
+</div></header>
+<main id="app"><noscript><div class="card">このアプリは計算のために JavaScript を使います。Safari や Chrome で開いてください。</div></noscript></main>
+<p class="foot" id="foot"></p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ===== 計算の中身（画面に依存しない） ===== */
+const VERSION = '1.0.0';
+const STEMS = '甲乙丙丁戊己庚辛壬癸';
+const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+const TRIGRAMS = ['', '乾', '兌', '離', '震', '巽', '坎', '艮', '坤'];   // 余り 1〜7、割り切れたら 8=坤
+const TRI_SHO = { 乾: '天', 兌: '沢', 離: '火', 震: '雷', 巽: '風', 坎: '水', 艮: '山', 坤: '地' };
+// 下の爻から順に 1=陽 0=陰
+const TRI_LINES = { 乾: [1, 1, 1], 兌: [1, 1, 0], 離: [1, 0, 1], 震: [1, 0, 0], 巽: [0, 1, 1], 坎: [0, 1, 0], 艮: [0, 0, 1], 坤: [0, 0, 0] };
+// 画数表: { 画数: "その画数の漢字…" }（常用漢字＋人名用漢字）
+const STROKES = {"1":"一乙","2":"丁七乃九了二人入八刀力十卜又","3":"万丈三上下与丸久之乞也亡凡刃勺千叉及口土士夕大女子寸小山川工己已巳巾干弓才","4":"不丑中丹乏予云互五井仁今介仏允元公六内円冗凶分切刈勾勿匁匂化匹区升午厄友双反収壬天太夫孔少尤尺屯巴幻廿弔引心戸手支文斗斤方日月木欠止比毛氏水火爪父片牛犬王","5":"且世丘丙主丼乎仔仕他付仙代令以兄冊写冬処凧凸凹出刊功加包北半占卯去古句只召可台史右叶号司囚四圧外央失奴尻尼左巧巨市布平幼庁広弁弘必戊打払斥旦旧未末本札正母民氷永氾汀汁牙犯玄玉瓦甘生用田由甲申疋白皮皿目矛矢石示礼禾穴立辺辻込𠮟","6":"丞両争亘亙交亥亦仮仰仲件任企伊伍伎伏伐休会伝充兆先光全共再凪刑列劣匠匡印危叫各合吉同名后吏吐向吸回因団在圭地壮多夷好如妃妄字存宅宇守安寺尖尽州巡帆年庄式弐弛当忙成托扱收旨早旬旭曲曳有朱朴机朽次此死毎気汎汐汗汚汝江池灯灰牟瓜百竹米糸缶羊羽老考而耳肉肋肌自至臼舌舟色芋芝虫血行衣西辿迂迄迅","7":"串乱亜亨伯伴伶伸伺似伽佃但位低住佐佑体何余佛作克児兵冴冶冷初判別利助努劫励労医即却卵君吞吟否含吹吻吾呂呈呉告困囲図坂均坊坐坑壯声壱売妊妖妙妥妨孜孝宋完宏対寿尾尿局岐巫希庇床序廷弄弟形役忌忍志忘応快我戒戻扶批技抄把抑投抗折抜択改攻更杉李杏材村杖杜束条来步每求汰汲決汽沃沈沌沖沙没沢灸灼災牡状狂玖甫男町社祁秀私究系肖肘肝臣良芙芥芦芭芯花芳芸芹見角言谷豆貝赤走足身車辛辰迎近返邑那邦酉里阪防麦","8":"並乳事些亞享京佳併使侃來例侍侑供依価侮免兎兒其具典函到制刷券刹刺刻効劾卒卓協卷参叔取受周呪味呼命和固国坦坪垂夜奄奇奈奉奔妬妹妻姉始姓委孟季学宕宗官宙定宛宜宝実尚尭居屈届岡岩岬岳岸帖幸底店庚府延弥弦彼往征径忠念忽怖怜性怪或房所承披抱抵抹押抽拂担拉拍拐拒拓拔拘拙招拝拠拡放斉斧於旺昂昆昇昊昌明昏易昔朋服杭杯東杵杷松板枇析枕林枚果枝枠枢欣欧武歩殴毒沓沫河沸油治沼沿況泊泌法泡波泣泥注泳炉炊炎爭版牧物狙玩画的盲直知祇祈祉穹空突竺者股肢肥肩肪肯育肴舎芽苑苔苗苛若苦英苺茂茄茅茉茎虎表迦迪迫迭述邪邸采金長門阜阻阿陀附雨青非卑社","9":"乗亭亮侯侵侶便係促俄俊俐俗保俠信俣冒冠則削前勁勃勅勇卑南単卸卽厘厚叙咲咽哀品哉型垣城変奎奏契姥姪姻姿威娃孤客宣室宥封専屋峠峡巷巻帝帥幽度建廻弧彦待律後怒思怠急怨恆恒恢恨恰悔拜括拭拶拷拾持指按挑挟政故施星映春昧昨昭是昴昼枯架柄柊柏某柑染柔柘柚柱柳柵査柾柿栃栄殆段毘泉洋洗洛洞津洪洲洵洸活派浄浅海炭点為牲狀狩独狭玲珀珂珈珊珍甚界畏畑疫発皆皇盃盆相盾省眉看県砂研砕祐祖祝神祢秋科秒窃竿笈籾糾紀約紅級美耐耶肺胃胆背胎胞胡胤臥臭茜茨茶茸草荒荘虐虹衷衿要訂訃計貞負赴軌軍迷追退送逃逆郁郊郎重限面革音頁風飛食首香侮勉祉祈突者","10":"乘修俱俳俵俸俺倉個倍倒倖候借倣値倫倭倹党兼冥凄准凉凌凍剖剛剝剣剤勉匿原員哨哩哲哺唄唆唇唐啄圃埋夏套姫娘娠娯孫宮宰害宴宵家容射将屑展峨峯峰島峻峽差師席帯帰座庫庭弱徐徒従恋恐恕恣恥恩恭息恵悌悟悦悩扇拳挙挨挫振挺挽挿捉捕捗捜敏料旅既時晃晄晋晏晒晟晦書朔朕朗柴栓栖栗栞校株核根格栽桁桂桃案桐桑桔桜桟桧梅殉殊残殺氣泰流浜浦浩浪浬浮浴浸消涙烈烏特狹狼珠班畔留畜畝畠疲疾病症益眞真眠矩砥砧砲破祕祥秘租秤秦秩称穿窄竜笑粉粋紋納紐純紗紘紙紛素紡索翁耕耗耽胴胸能脂脅脇脈脊致航般荷荻莉莊莞莫華蚊蚕衰袖被訊討訓託記豹財貢赳起軒辱透逐逓途逗這通逝速造逢連郡酌配酎酒釘釜針閃降陛院陣除陥隻隼飢馬骨高鬼神悔敏海祐祖祝臭","11":"乾亀倦偏停健偲側偵偶偽兜冨凰副剰動勘務唯唱唾商問啓喝圈國埜域埴執培基埼堀堂堆堵娩婆婚婦宿寂寄寅密將專尉崇崎崖崚崩巢巣帳帶常庵庶康庸張強彗彩彪彫彬得從徠悉悠患悪悼情惇惚惜惟惧惨戚捧捨据捲捷捺捻掃授排掘掛掠採探接控推措掬掲描敍救敗教斎斜斬断旋族晚晝晨曹曽望桶梁梓梗梛條梢梧梨梯械梶椛欲殻毬涉涯液涼淀淋淑淡淨淫深淳混添清渇済渉渋渓渚爽牽猛猟猪猫率現球理琉琢瓶産畢略異痕皐盗盛眸眺眼砦票祭祷移窒窓章笙笛笠符第笹粒粗粘粛紬累細紳紹紺終絃組絆経羚羞翌習脚脩脱脳舵舶舷船菅菊菌菓菖菜菩菫菱萄萊萌萎萠著葛虚蛇蛍術袈袋袴規視訟訣訪設許訳豚貧貨販貪貫責赦軟転逞逮週進逸部郭郵郷都酔釈野釣釧閉陪陰陳陵陶陷陸険隆雀雪雫頂頃魚鳥鹿麻黄黒朗祥都","12":"偉傍傘備僅凱剩割創勝募勤博卿厨厩善喉喋喚喜喧喩喪喫喬單喰営圏堅堕堤堪堯堰報場堺塀塁塔塚奥婿媒媛富寒寓尊尋就属嵐巽帽幅幾廃廊弾御復循悲惑惠惡惣惰惹惺愉慌戟扉掌揃提揚換握揮援揺搭敢散敦敬斐斑斯晩普景晴晶智暁暑曾替最朝期棋棒棚棟森棲棺椀椅椋植椎検極欺欽款歯殖淚淵減渡渥渦温測港渾湊湖湘湛湧湯湾湿満滋焚無焦焰然焼煉煮爲犀猶琥琳琴琵琶瑛甥番畳疎疏痘痛痢痩登皓盜着短硝硫硬硯禄稀程税竣童筆筈等筋筑筒答策粟粥粧紫結絞絡絢給統絵絶翔脹腔腕萩萬萱落葉葡董葬葵葺虛蛮衆街裁裂装裕補裡覚訴診註証詐詔評詞詠象貯貰貴買貸費貼貿賀超越距軸軽遁遂遅遇遊運遍過道達遥酢釉量鈍開閏閑間陽隅隈隊階随雁雄集雇雰雲項順須飯飲黃黑廊虜渚煮琢著視逸","13":"傑催傭傲傳債傷傾働僧勢勧嗅嗣嘆嘩園圓塊塑塗塙塞塡塩墓夢奧奨嫁嫉嫌寛寝嵩嵯幌幕幹廉彙微想愁意愚愛感愼慄慈慎慨戦揭損搖搜搬携搾摂数新暇暉暖暗棄椰椿楊楓楕楚楠楢業楯楷楼楽榊槌歳殿毀渴源準溜溝溢溶溺滅滉滑滝滞漠漢漣煌煎煙煤照煩牒献猿獅瑚瑞瑶痴盟睡督睦碁碎碓碗祿禁禅禍禎福禽稔稚稜稟窟節絹継続罪置署群羨義聖腎腫腰腸腹腺與舜艇葦蒐蒔蒙蒲蒸蒼蓄蓉蓋蓑蓬蓮虜虞蜂裏裝裟裸裾褐解触詢詣試詩詫詮詰話該詳誇誉誠豊賂賃賄資賊跡跨路跳践較載辞農違遜遠遡遣酪酬鈴鉄鉛鉢鉱隔隙雅零雷電靖靴頌預頑頒頓飼飽飾馳馴鳩鼎鼓猪勤暑碑賓","14":"像僕僚僞嘉嘗噌團塾境増墨壽奪奬嫡察寡寢實寧層嶋彰徳徴態慕慢慣憎摑摘摺斡旗暢暦暮概榎榛榮槇構槍様槙樋模樺歌歎歴溫滯滴漁漂漆漏演漕漫漬漱漸熊爾獄瑠瑳疑瘍盡碑碧碩磁種稲穀窪竪端箇箋箔箕算管粹精綜綠維綱網綴綸綺綻綾綿緋総緑緒練罰翠聞聡肇腐膏膜蔑蔓蔣蔦蔭蜜裳製複誌認誓誘語誤説読豪貌賑踊輔辣遙適遭遮郞酵酷酸銀銃銅銑銘銭関閣閤閥際障隠雌雑需静鞄頗領颯餅餌駄駅駆髪魁魂鳳鳴鳶鼻齊福僧嘆漢禍禎署","15":"價儀億儉凛凜劇劉劍勲嘱嘲噂器噴墜增墳嬉審寬寮導履幡幣廟廣弊彈影徹慧慮慰慶憂憤憧憬戯摩摯撃撒撞撤撫播撮撰撲敵敷暫暴槻槽樂標樟樣権横歓毅潔潜潟潤潮潰澁澄熙熟熱璃畿瘦監盤確磐稻稼稽稿穂窮窯箱箸範篇糊緊緖線締緣編緩縁縄罵罷膚膝舗舞蔵蔽蕃蕉蕎蕨蕪蝦蝶衝褒誕誰課誼調諄談請諏諒論諸諾謁賓賛賜賞賠賣賦質賭趣踏踪輝輩輪遵遷選遺遼鄭醇醉鋒鋭鋳閲震霊鞍養餓駈駐駒駕髮魅魯黎黙墨層憎梅穀節練","16":"儒凝勳叡墾壁壇壊壌奮嬢徵德憐憩憲憶憾懐戰擁操整曆曇曉樫樹樽橋橘橙機橫歷澪激濁濃燃燈燎燒燕獣獲磨積穏窺築篤糖緯緻縛縞縣縦縫繁膨膳興蕗蕾薄薗薙薦薪薫薬融衛衞衡親諦諧諭諮諺謀謂謎謡賢賴蹄輯輸避還醍醐醒鋸鋼錄錆錐錘錠錦錫錬錮錯録隣險隷靜鞘頭頰頼館骸鮎鴨麺默黛龍諸器謁","17":"償優儲厳嚇壕嶺彌徽懇應戲戴擊擢擦擬曖曙檀檎檜檢櫛濕濡濯燥燦燭爵犠環瓢療瞥瞭瞳矯磯礁禪穗篠縮縱績繊翼聴臆薩藁螺襖覧謄謙講謝謠謹購輿轄醜鍊鍋鍛鍬鍵闇霜霞鞠頻駿鮮鴻齢繁","18":"叢壘懲曜櫂濫燿璧癒癖瞬礎禮禰禱穣穫簞簡糧織繕繡繭翻職臨藍藏藝藤藥藩蟬襟覆観贈蹟轉醬鎌鎖鎧鎭鎮闘雛雜難鞭韓題額顎顔顕類騎騒験鯉鵜麿謹","19":"壞寵懷曝櫓瀧瀬爆獸璽簾簿繫繰羅臓艶藻蘇蘭蟹覇識譜警蹴鏡離霧韻願顚髄鯛鯨鵬鶏麒麓麗類懲贈難","20":"嚴孃巌懸欄瀕瀨競籍纂耀薰議譲護醸鐘響馨騰騷","21":"攝櫻灘纏艦蠟躍轟露顧飜魔鰯鶴鷄欄","22":"疊穰籠聽臟襲覽讃鑄饗驍驚鷗響","23":"巖纖鑑顯驗鱒鷲","24":"讓釀鱗鷹鷺麟","25":"廳","29":"鬱"};
+// 六十四卦: [番号, 卦名, よみ, 上卦, 下卦]
+const HEX = [[1,"乾為天","けんいてん","乾","乾"],[2,"坤為地","こんいち","坤","坤"],[3,"水雷屯","すいらいちゅん","坎","震"],[4,"山水蒙","さんすいもう","艮","坎"],[5,"水天需","すいてんじゅ","坎","乾"],[6,"天水訟","てんすいしょう","乾","坎"],[7,"地水師","ちすいし","坤","坎"],[8,"水地比","すいちひ","坎","坤"],[9,"風天小畜","ふうてんしょうちく","巽","乾"],[10,"天沢履","てんたくり","乾","兌"],[11,"地天泰","ちてんたい","坤","乾"],[12,"天地否","てんちひ","乾","坤"],[13,"天火同人","てんかどうじん","乾","離"],[14,"火天大有","かてんたいゆう","離","乾"],[15,"地山謙","ちざんけん","坤","艮"],[16,"雷地予","らいちよ","震","坤"],[17,"沢雷随","たくらいずい","兌","震"],[18,"山風蠱","さんぷうこ","艮","巽"],[19,"地沢臨","ちたくりん","坤","兌"],[20,"風地観","ふうちかん","巽","坤"],[21,"火雷噬嗑","からいぜいごう","離","震"],[22,"山火賁","さんかひ","艮","離"],[23,"山地剥","さんちはく","艮","坤"],[24,"地雷復","ちらいふく","坤","震"],[25,"天雷无妄","てんらいむぼう","乾","震"],[26,"山天大畜","さんてんたいちく","艮","乾"],[27,"山雷頤","さんらいい","艮","震"],[28,"沢風大過","たくふうたいか","兌","巽"],[29,"坎為水","かんいすい","坎","坎"],[30,"離為火","りいか","離","離"],[31,"沢山咸","たくざんかん","兌","艮"],[32,"雷風恒","らいふうこう","震","巽"],[33,"天山遯","てんざんとん","乾","艮"],[34,"雷天大壮","らいてんたいそう","震","乾"],[35,"火地晋","かちしん","離","坤"],[36,"地火明夷","ちかめいい","坤","離"],[37,"風火家人","ふうかかじん","巽","離"],[38,"火沢睽","かたくけい","離","兌"],[39,"水山蹇","すいざんけん","坎","艮"],[40,"雷水解","らいすいかい","震","坎"],[41,"山沢損","さんたくそん","艮","兌"],[42,"風雷益","ふうらいえき","巽","震"],[43,"沢天夬","たくてんかい","兌","乾"],[44,"天風姤","てんぷうこう","乾","巽"],[45,"沢地萃","たくちすい","兌","坤"],[46,"地風升","ちふうしょう","坤","巽"],[47,"沢水困","たくすいこん","兌","坎"],[48,"水風井","すいふうせい","坎","巽"],[49,"沢火革","たくかかく","兌","離"],[50,"火風鼎","かふうてい","離","巽"],[51,"震為雷","しんいらい","震","震"],[52,"艮為山","ごんいさん","艮","艮"],[53,"風山漸","ふうざんぜん","巽","艮"],[54,"雷沢帰妹","らいたくきまい","震","兌"],[55,"雷火豊","らいかほう","震","離"],[56,"火山旅","かざんりょ","離","艮"],[57,"巽為風","そんいふう","巽","巽"],[58,"兌為沢","だいたく","兌","兌"],[59,"風水渙","ふうすいかん","巽","坎"],[60,"水沢節","すいたくせつ","坎","兌"],[61,"風沢中孚","ふうたくちゅうふ","巽","兌"],[62,"雷山小過","らいざんしょうか","震","艮"],[63,"水火既済","すいかきせい","坎","離"],[64,"火水未済","かすいびせい","離","坎"]];
+
+// 運の 12 段階（1 = 空亡の支）。印と意味は元の Excel のまま
+const STAGES = [
+  null,
+  { mark: '●', mean: '種子、無に帰す' },
+  { mark: '●', mean: '雪解け、清算' },
+  { mark: '○', mean: '発芽、開始' },
+  { mark: '○', mean: '成長、伸ばす' },
+  { mark: '○', mean: '開花、決定' },
+  { mark: '▲', mean: '虫がわく、病気' },
+  { mark: '◎', mean: '絶頂、人気' },
+  { mark: '▲', mean: '落花、浮気' },
+  { mark: '○', mean: '果実、再開' },
+  { mark: '○', mean: '果実が金に、経済' },
+  { mark: '○', mean: '収穫、充実' },
+  { mark: '●', mean: '腐敗、裏切り' },
+];
+const RHYTHM52 = [
+  '自分の売り込みに使う',
+  '一時的なプランを考えることが成功する',
+  '困難が予想されるプランを始める。けんかは×',
+  '計画、プランを立てるタイミング',
+  '成功のタイミング、宝くじを買う。',
+  'くつろぎとリラックスがこの時期のお仕事です',
+  'できるだけ新しいお金を使わないように、今までの何かを守っていくための支出だけにする。',
+];
+
+const mod = (a, n) => ((a % n) + n) % n;
+
+// ユリウス通日（グレゴリオ暦の正午基準の整数）
+function jdn(y, m, d) {
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+// 太陽の視黄経（度）。jd は世界時のユリウス日。誤差はおよそ 0.01 度（時刻にして十数分）
+function sunLongitude(jd) {
+  const T = (jd - 2451545.0) / 36525, r = Math.PI / 180;
+  const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+  const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * r;
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+    + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+  const om = (125.04 - 1934.136 * T) * r;
+  return mod(L0 + C - 0.00569 - 0.00478 * Math.sin(om), 360);
+}
+// その年その月にある「節」（月の変わり目）の瞬間を、日本時間の「その月 1 日 0 時からの日数」で返す
+// 1月=小寒 2月=立春 3月=啓蟄 4月=清明 5月=立夏 6月=芒種 7月=小暑 8月=立秋 9月=白露 10月=寒露 11月=立冬 12月=大雪
+const SETSU = ['', '小寒', '立春', '啓蟄', '清明', '立夏', '芒種', '小暑', '立秋', '白露', '寒露', '立冬', '大雪'];
+function setsuOffsetDays(y, m) {
+  const target = mod(285 + 30 * (m - 1), 360);
+  const base = jdn(y, m, 1) - 0.5 - 9 / 24;        // その月 1 日 0 時（日本時間）のユリウス日
+  const f = (x) => mod(sunLongitude(base + x) - target + 540, 360) - 180;
+  let lo = 0, hi = 12;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+function setsuDay(y, m) { return Math.floor(setsuOffsetDays(y, m)) + 1; }
+
+const kanshi = (i) => STEMS[mod(i, 10)] + BRANCHES[mod(i, 12)];
+const yinyang = (stemIdx) => (stemIdx % 2 === 0 ? '陽' : '陰');
+
+// 生年月日から年・月・日の干支、陰陽、空亡を出す
+function pillars(y, m, d) {
+  const off = setsuOffsetDays(y, m), sd = Math.floor(off) + 1;
+  const onOrAfter = d >= sd;
+  // 節の瞬間が、生まれた日の 0 時〜24 時（前後 20 分のゆとり付き）に入るなら「境目の日」
+  const eps = 20 / 1440;
+  const boundary = off >= d - 1 - eps && off <= d + eps;
+  const mi = onOrAfter ? m : m - 1;                 // 節月の番号（0 は前年 12 月）
+  const mBranch = mod(mi, 12);                      // 1月節→丑 … 12月節→子
+  // 年は立春で切り替わる
+  let yy = y;
+  if (m === 1 || (m === 2 && !onOrAfter)) yy = y - 1;
+  const yIdx = mod(yy - 4, 60);
+  const yStem = yIdx % 10;
+  const mStem = mod((yStem % 5) * 2 + 2 + mod(mBranch - 2, 12), 10);
+  const dIdx = mod(jdn(y, m, d) + 49, 60);
+  // 空亡: 日の干支が属する旬で欠ける 2 支。陽の支・陰の支が 1 つずつ
+  const k = Math.floor(dIdx / 10);
+  const kYang = mod(10 - 2 * k, 12), kYin = kYang + 1;
+  const P = [
+    { key: '年', stem: yStem, branch: yIdx % 12 },
+    { key: '月', stem: mStem, branch: mBranch },
+    { key: '日', stem: dIdx % 10, branch: dIdx % 12 },
+  ].map((p) => {
+    const yy_ = yinyang(p.stem);
+    return { ...p, name: STEMS[p.stem] + BRANCHES[p.branch], yinyang: yy_, kubou: yy_ === '陽' ? kYang : kYin };
+  });
+  return {
+    year: P[0], month: P[1], day: P[2], kubouYang: kYang, kubouYin: kYin,
+    boundary, setsuName: SETSU[m], setsuDay: sd,
+  };
+}
+
+// 12 段階の並び。x = 空亡の支の番号
+function stagesFrom(x) {
+  const out = [];
+  for (let n = 1; n <= 12; n++) out.push({ n, branch: mod(x + n - 1, 12), ...STAGES[n] });
+  return out;
+}
+const yearBranch = (y) => mod(y - 4, 12);
+const stageOfYear = (x, y) => mod(yearBranch(y) - x, 12) + 1;
+const monthOfBranch = (b) => (b === 0 ? 12 : b);          // 丑=1月 寅=2月 … 子=12月
+const stageOfMonth = (x, month) => mod(mod(month, 12) - x, 12) + 1;
+
+// 方位盤。x = 年の空亡の支
+function directions(x) {
+  const bad = new Set([x, mod(x + 1, 12), mod(x - 1, 12), mod(x + 5, 12), mod(x + 7, 12)]);
+  return [...Array(12)].map((_, b) => {
+    if (b === x) return { branch: b, kind: '空亡', good: false, box: true };
+    if (b === mod(x + 6, 12)) return { branch: b, kind: '大吉', good: true, box: true };
+    return bad.has(b) ? { branch: b, kind: '凶', good: false, box: false } : { branch: b, kind: '吉', good: true, box: false };
+  });
+}
+
+// 名前の画数。表にない字（かな等）があれば null
+function strokeOf(ch) { for (const k in STROKES) if (STROKES[k].includes(ch)) return +k; return null; }
+function strokesOfName(mei) {
+  const chars = [...(mei || '').replace(/\s/g, '')];
+  if (!chars.length) return { total: null, parts: [] };
+  const parts = chars.map((c) => ({ ch: c, n: strokeOf(c) }));
+  return { total: parts.some((p) => p.n == null) ? null : parts.reduce((s, p) => s + p.n, 0), parts };
+}
+// 卦。上卦 = 生年月日の数字を 1 桁ずつ足して 8 で割った余り、下卦 = 名の画数を 8 で割った余り
+function digitSum(y, m, d) { return [...`${y}${m}${d}`].reduce((s, c) => s + +c, 0); }
+function hexagram(y, m, d, nameStrokes) {
+  const sum = digitSum(y, m, d);
+  const upper = TRIGRAMS[sum % 8 || 8];
+  if (!nameStrokes) return { sum, upper, lower: null, hex: null };
+  const lower = TRIGRAMS[nameStrokes % 8 || 8];
+  const h = HEX.find((r) => r[3] === upper && r[4] === lower);
+  return { sum, upper, lower, hex: h ? { no: h[0], name: h[1], yomi: h[2] } : null };
+}
+
+// 52 のリズム。直近の誕生日から 52 日ずつ 7 期。最後の期は次の誕生日の前日まで
+function birthdayIn(year, m, d) {
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return (m === 2 && d === 29 && !leap) ? new Date(year, 2, 1) : new Date(year, m - 1, d);   // 2/29 生まれは平年 3/1
+}
+function rhythm52(m, d, today) {
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let start = birthdayIn(t.getFullYear(), m, d);
+  if (start > t) start = birthdayIn(t.getFullYear() - 1, m, d);
+  const next = birthdayIn(start.getFullYear() + 1, m, d);
+  const add = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+  return RHYTHM52.map((text, i) => {
+    const from = add(start, 52 * i), to = i === 6 ? add(next, -1) : add(start, 52 * (i + 1) - 1);
+    return { n: i + 1, from, to, text, current: t >= from && t <= to };
+  });
+}
+
+function validDate(y, m, d) {
+  if (![y, m, d].every(Number.isInteger)) return false;
+  if (y < 1900 || y > 2100) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+
+/* ===== 画面 ===== */
+const KEY = 'kanshi.people.v1';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = $('#app');
+let people = [];
+try { people = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { people = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) { toast('この端末に保存できませんでした'); } };
+const DEMO = { id: 'demo', sei: '山田', mei: '太郎', y: 1990, m: 1, d: 1, strokes: null, demo: true };
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+const fullName = (p) => [p.sei, p.mei].filter(Boolean).join(' ');
+const nameStrokes = (p) => (p.strokes ? { total: p.strokes, manual: true, parts: [] } : { ...strokesOfName(p.mei), manual: false });
+const md = (dt) => `${dt.getMonth() + 1}/${dt.getDate()}`;
+
+function setHeader(title, back) {
+  $('#title').textContent = title; $('#back').hidden = !back;
+  document.title = title === '干支暦' ? '干支暦' : `${title}｜干支暦`;
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 一覧 ---------- */
+function viewList() {
+  setHeader('干支暦', false);
+  const items = people.map((p) => {
+    const h = hexagram(p.y, p.m, p.d, nameStrokes(p).total);
+    return `<li><button data-id="${esc(p.id)}"><span><span class="nm">${esc(fullName(p))}</span><br>
+      <span class="bd">${p.y}年${p.m}月${p.d}日</span></span>
+      <span class="kz">${h.hex ? esc(h.hex.name) : ''}</span></button></li>`;
+  }).join('');
+  app.innerHTML = `
+    <div class="row noprint" style="margin-bottom:14px">
+      <button class="btn primary" id="add">＋ 人を追加</button>
+    </div>
+    ${people.length ? `<ul class="plist">${items}</ul>` : `<div class="card empty">まだ誰も登録されていません。<br>「＋ 人を追加」で名前と生年月日を入れると、干支・空亡・卦・年運・月運・方位・52 のリズムが出ます。<br><br><button class="btn" id="demo">例で見る</button></div>`}
+    <details class="card noprint"><summary style="cursor:pointer;font-weight:600">データの出し入れ（Mac と携帯の間で移す）</summary>
+      <p class="muted">登録した人のリストは、この端末の中だけに保存されています。別の端末へ移すときは、書き出したファイルを Dropbox などに置いて、移す先で読み込みます。</p>
+      <div class="row">
+        <button class="btn" id="exp">ファイルに書き出す</button>
+        <button class="btn" id="cpy">Copy as JSON</button>
+        <label class="btn">ファイルから読み込む<input type="file" id="imp" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="form" style="margin-top:12px"><label>または、JSON を貼り付けて読み込む
+        <textarea id="paste" rows="3" placeholder='{"app":"kanshi", ...}'></textarea></label>
+        <div><button class="btn" id="pasteGo">貼り付けた内容を読み込む</button></div></div>
+    </details>`;
+  $('#add').onclick = () => viewForm(null);
+  if ($('#demo')) $('#demo').onclick = () => viewDetail(DEMO);
+  app.querySelectorAll('.plist button').forEach((b) => (b.onclick = () => viewDetail(people.find((p) => p.id === b.dataset.id))));
+  const dump = () => JSON.stringify({ app: 'kanshi', version: 1, people }, null, 1);
+  $('#exp').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([dump()], { type: 'application/json' }));
+    a.download = '干支暦_人のリスト.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(dump()); toast('コピーしました'); } catch (e) { toast('コピーできませんでした'); } };
+  $('#imp').onchange = async (e) => { const f = e.target.files[0]; if (f) importText(await f.text()); };
+  $('#pasteGo').onclick = () => importText($('#paste').value);
+}
+function importText(text) {
+  let data; try { data = JSON.parse(text); } catch (e) { return toast('読み込めませんでした（JSON の形ではありません）'); }
+  const list = Array.isArray(data) ? data : data && data.people;
+  if (!Array.isArray(list)) return toast('読み込めませんでした（人のリストが見つかりません）');
+  let added = 0, skipped = 0;
+  for (const r of list) {
+    const p = { id: newId(), sei: String(r.sei || ''), mei: String(r.mei || ''), y: +r.y, m: +r.m, d: +r.d, strokes: +r.strokes || null };
+    if (!(p.sei || p.mei) || !validDate(p.y, p.m, p.d)) { skipped++; continue; }
+    if (people.some((q) => q.sei === p.sei && q.mei === p.mei && q.y === p.y && q.m === p.m && q.d === p.d)) { skipped++; continue; }
+    people.push(p); added++;
+  }
+  save(); viewList(); toast(`${added} 人を読み込みました${skipped ? `（重複・不備 ${skipped} 件は飛ばしました）` : ''}`);
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- 追加・編集 ---------- */
+function viewForm(p) {
+  const e = p || { sei: '', mei: '', y: '', m: '', d: '', strokes: '' };
+  setHeader(p ? '編集' : '人を追加', true);
+  app.innerHTML = `<div class="card"><form class="form" id="f" autocomplete="off">
+    <div class="g2"><label>姓<input name="sei" value="${esc(e.sei)}"></label>
+      <label>名（会社は社名）<input name="mei" value="${esc(e.mei)}" required></label></div>
+    <div class="g3"><label>生まれた年（西暦）<input name="y" inputmode="numeric" value="${esc(e.y)}" placeholder="1977" required></label>
+      <label>月<input name="m" inputmode="numeric" value="${esc(e.m)}" required></label>
+      <label>日<input name="d" inputmode="numeric" value="${esc(e.d)}" required></label></div>
+    <label>名の画数（空欄なら自動で数えます）<input name="strokes" inputmode="numeric" value="${esc(e.strokes || '')}"></label>
+    <div class="muted" id="hint"></div>
+    <div class="row"><button class="btn primary" type="submit">保存する</button>
+      <button class="btn" type="button" id="cancel">やめる</button>
+      ${p ? '<button class="btn danger" type="button" id="del" style="margin-left:auto">この人を消す</button>' : ''}</div>
+  </form></div>`;
+  const f = $('#f');
+  const hint = () => {
+    const s = strokesOfName(f.mei.value);
+    $('#hint').textContent = !s.parts.length ? ''
+      : s.total != null ? `自動の画数: ${s.parts.map((x) => `${x.ch} ${x.n}`).join(' ＋ ')} ＝ ${s.total} 画（流儀が違うときは上の欄に数字を入れてください）`
+        : `「${s.parts.filter((x) => x.n == null).map((x) => x.ch).join('')}」は画数表にありません。卦を出すには、名の画数を上の欄に入れてください。`;
+  };
+  f.mei.oninput = hint; hint();
+  $('#cancel').onclick = () => (p ? viewDetail(p) : viewList());
+  if (p) $('#del').onclick = () => { if (confirm(`${fullName(p)} さんを一覧から消します。よろしいですか？`)) { people = people.filter((q) => q.id !== p.id); save(); viewList(); } };
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    const z = (s) => +String(s).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).trim();
+    const n = { id: p ? p.id : newId(), sei: f.sei.value.trim(), mei: f.mei.value.trim(), y: z(f.y.value), m: z(f.m.value), d: z(f.d.value), strokes: z(f.strokes.value) || null };
+    if (!validDate(n.y, n.m, n.d)) return toast('生年月日を確かめてください（1900〜2100 年）');
+    if (p) people = people.map((q) => (q.id === p.id ? n : q)); else people.push(n);
+    save(); viewDetail(n);
+  };
+}
+
+/* ---------- 鑑定 ---------- */
+function hexSvg(upper, lower) {
+  const lines = [...TRI_LINES[upper].slice().reverse(), ...TRI_LINES[lower].slice().reverse()];   // 上から下へ
+  const rows = lines.map((yang, i) => {
+    const y = 6 + i * 14 + (i > 2 ? 6 : 0);
+    return yang ? `<rect x="0" y="${y}" width="72" height="8" rx="2"/>` : `<rect x="0" y="${y}" width="31" height="8" rx="2"/><rect x="41" y="${y}" width="31" height="8" rx="2"/>`;
+  }).join('');
+  return `<svg width="72" height="100" viewBox="0 0 72 100" role="img" aria-label="卦の形" fill="var(--primary)">${rows}</svg>`;
+}
+function houiSvg(dirs) {
+  const c = 170, R = 128, rad = Math.PI / 180;
+  const items = dirs.map((x) => {
+    const a = (x.branch * 30 - 90) * rad, px = c + R * Math.cos(a), py = c + R * Math.sin(a);
+    const col = x.good ? 'var(--good)' : 'var(--bad)';
+    return `<g>${x.box ? `<rect x="${px - 23}" y="${py - 27}" width="46" height="52" rx="5" fill="none" stroke="${col}" stroke-width="2.5"/>` : ''}
+      <text x="${px}" y="${py + 2}" text-anchor="middle" font-size="25" fill="${col}" font-weight="${x.good ? 400 : 600}">${BRANCHES[x.branch]}</text>
+      <text x="${px}" y="${py + 19}" text-anchor="middle" font-size="11" fill="${col}" style="font-family:var(--font-sans)">${x.kind}</text></g>`;
+  }).join('');
+  const nesw = [['北', 0, -1], ['東', 1, 0], ['南', 0, 1], ['西', -1, 0]].map(([t, dx, dy]) =>
+    `<text x="${c + dx * 62}" y="${c + dy * 62 + 5}" text-anchor="middle" font-size="13" fill="var(--text-subtle)" style="font-family:var(--font-sans)">${t}</text>`).join('');
+  return `<svg class="houi" viewBox="0 0 340 340" role="img" aria-label="方位盤">
+    <circle cx="${c}" cy="${c}" r="88" fill="none" stroke="var(--border)" stroke-width="1"/>
+    <line x1="${c}" y1="${c - 40}" x2="${c}" y2="${c + 40}" stroke="var(--border)"/><line x1="${c - 40}" y1="${c}" x2="${c + 40}" y2="${c}" stroke="var(--border)"/>
+    ${nesw}${items}</svg>`;
+}
+
+function viewDetail(p) {
+  if (!p) return viewList();
+  setHeader(fullName(p), true);
+  const now = new Date(), thisY = now.getFullYear(), thisM = now.getMonth() + 1;
+  const P = pillars(p.y, p.m, p.d), ns = nameStrokes(p), H = hexagram(p.y, p.m, p.d, ns.total);
+  const cols = [P.year, P.month, P.day];
+  const kx = P.year.kubou, mx = P.month.kubou;
+
+  const pillarHtml = `<div class="pillars">
+    <div></div><div>年</div><div>月</div><div>日</div>
+    <div class="lb">干支</div>${cols.map((c) => `<div class="kan">${c.name}</div>`).join('')}
+    <div class="lb">陰陽</div>${cols.map((c) => `<div class="big">${c.yinyang}</div>`).join('')}
+    <div class="lb">空亡</div>${cols.map((c) => `<div class="big">${BRANCHES[c.kubou]}</div>`).join('')}
+  </div>
+  <p class="muted" style="margin:10px 0 0">空亡（日の干支から）: ${BRANCHES[P.kubouYang]}（陽）・${BRANCHES[P.kubouYin]}（陰）。年・月・日それぞれの陰陽に合うほうを取ります。</p>
+  ${P.boundary ? `<div class="warn"><b>境目の日です。</b>　${p.m}月${P.setsuDay}日は${P.setsuName}（月の干支が切り替わる日）にあたります。${P.setsuName === '立春' ? '年の干支も' : ''}生まれた時刻によっては前の月の干支になります。ここでは切り替わった後として出しています。</div>` : ''}`;
+
+  const strokeLine = ns.total == null
+    ? '名の画数が分からないため、下の卦が決まりません。「編集」から名の画数を入れてください。'
+    : `下の卦 ＝ 名の画数 ${ns.total}${ns.manual ? '（手入力）' : `（${ns.parts.map((x) => `${esc(x.ch)} ${x.n}`).join('＋')}）`} ÷ 8 の余り ${ns.total % 8 || '0（割り切れ）'} → ${H.lower}（${TRI_SHO[H.lower]}）`;
+  const hexHtml = `${H.hex ? `<div class="hexbox">${hexSvg(H.upper, H.lower)}<div>
+      <div class="hexname">${esc(H.hex.name)}</div>
+      <div class="hexsub">${esc(H.hex.yomi)}　・　第 ${H.hex.no} 卦</div></div></div>` : ''}
+    <p class="muted" style="margin:12px 0 0">上の卦 ＝ 生年月日の数字の合計 ${H.sum} ÷ 8 の余り ${H.sum % 8 || '0（割り切れ）'} → ${H.upper}（${TRI_SHO[H.upper]}）<br>${strokeLine}</p>`;
+
+  const yst = stagesFrom(kx), curY = stageOfYear(kx, thisY);
+  const yearRows = yst.map((s) => {
+    const ys = []; for (let y = p.y; y <= p.y + 107; y++) if (stageOfYear(kx, y) === s.n) ys.push(y);
+    return `<tr class="${s.n === curY ? 'cur' : ''}"><td class="mk">${s.mark}</td><td class="no">${s.n}</td><td class="sh">${BRANCHES[s.branch]}</td>
+      <td class="mean">${s.mean}${s.n === 1 ? '<span class="tag">空亡</span>' : ''}</td>
+      <td><div class="yrs">${ys.map((y) => `<span class="${y === thisY ? 'this' : y < thisY ? 'past' : ''}">${y}</span>`).join('')}</div></td></tr>`;
+  }).join('');
+  const cy = yst[curY - 1];
+  const mst = stagesFrom(mx), curM = stageOfMonth(mx, thisM), cm = mst[curM - 1];
+  const monthRows = mst.map((s) => `<tr class="${s.n === curM ? 'cur' : ''}"><td class="mk">${s.mark}</td><td class="no">${s.n}</td><td class="sh">${BRANCHES[s.branch]}</td>
+      <td style="white-space:nowrap">${monthOfBranch(s.branch)}月${s.n === curM ? '<span class="tag cur">今月</span>' : ''}</td><td>${s.mean}${s.n === 1 ? '<span class="tag">空亡</span>' : ''}</td></tr>`).join('');
+
+  const r52 = rhythm52(p.m, p.d, now), c52 = r52.find((x) => x.current);
+  const r52Rows = r52.map((x) => `<tr class="${x.current ? 'cur' : ''}"><td class="no">${x.n}</td>
+      <td class="pd">${md(x.from)}〜${md(x.to)}${x.current ? '<span class="tag cur">今</span>' : ''}</td><td>${esc(x.text)}</td></tr>`).join('');
+
+  app.innerHTML = `
+    ${p.demo ? '<div class="note" style="margin:0 0 14px">これは見本です（保存されません）。</div>' : ''}
+    <div class="row noprint" style="margin-bottom:12px;justify-content:space-between">
+      <span class="muted">${p.y}年${p.m}月${p.d}日 生まれ</span>
+      ${p.demo ? '' : '<button class="btn" id="edit">編集</button>'}
+    </div>
+    <div class="two">
+      <section class="card"><h2>干支暦</h2>${pillarHtml}</section>
+      <section class="card"><h2>卦 <small>一生の守り神</small></h2>${hexHtml}</section>
+    </div>
+    <section class="card"><h2>年運 <small>年の空亡「${BRANCHES[kx]}」から数える 12 年のめぐり</small></h2>
+      <div class="now">今年 ${thisY}年（${BRANCHES[yearBranch(thisY)]}）は <b>${cy.mark} ${cy.n}　${cy.mean}</b></div>
+      <table class="un"><thead><tr><th>印</th><th>番</th><th>支</th><th>意味</th><th>西暦</th></tr></thead><tbody>${yearRows}</tbody></table>
+      <div class="legend"><span>◎ 絶頂</span><span>○ よい時期</span><span>▲ 注意</span><span>● 空亡とその前後</span></div>
+    </section>
+    <div class="two">
+      <section class="card"><h2>月運 <small>月の空亡「${BRANCHES[mx]}」から</small></h2>
+        <div class="now">今月 ${thisM}月（${BRANCHES[mod(thisM, 12)]}）は <b>${cm.mark} ${cm.n}　${cm.mean}</b></div>
+        <table class="un"><thead><tr><th>印</th><th>番</th><th>支</th><th>月</th><th>意味</th></tr></thead><tbody>${monthRows}</tbody></table>
+      </section>
+      <section class="card"><h2>方位 <small>年の空亡「${BRANCHES[kx]}」から</small></h2>
+        ${houiSvg(directions(kx))}
+        <div class="legend"><span style="color:var(--good)">赤 ＝ 吉方位、□ が大吉方位</span><span style="color:var(--bad)">黒 ＝ 凶方位、□ が空亡（凶）</span></div>
+      </section>
+    </div>
+    <section class="card"><h2>52 のリズム <small>どんな主観をもって過ごすべきかが学習</small></h2>
+      ${c52 ? `<div class="now">今は第 ${c52.n} 期（${md(c52.from)}〜${md(c52.to)}）　<b>${esc(c52.text)}</b></div>` : ''}
+      <table class="un r52"><thead><tr><th>期</th><th>期間</th><th>過ごし方</th></tr></thead><tbody>${r52Rows}</tbody></table>
+      <p class="muted" style="margin:10px 0 0">誕生日（${md(r52[0].from)}）から 52 日ずつの 7 期。第 7 期は次の誕生日の前日までです。</p>
+    </section>`;
+  if ($('#edit')) $('#edit').onclick = () => viewForm(p);
+}
+
+$('#back').onclick = viewList;
+$('#ver').textContent = 'v' + VERSION;
+$('#foot').innerHTML = `干支暦 v${VERSION}　・　登録した名前と生年月日はこの端末の中だけに保存され、外へは送られません。<br>
+  出典：清水義久 講義（干支暦・空亡・卦・52 のリズム）　・　画数表：KANJIDIC2 © Electronic Dictionary Research and Development Group（CC BY-SA 4.0）　・　<a href="index.html">ほかのカードへ</a>`;
+if (new URLSearchParams(location.search).has('demo')) viewDetail(DEMO); else viewList();
+</script>
+</html>
