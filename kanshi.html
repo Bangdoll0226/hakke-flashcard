@@ -104,6 +104,12 @@ table.un tr.kb .mk,table.un tr.kb .sh{color:var(--text)}
 .yrs .this{color:var(--text);font-weight:600;background:var(--secondary);color:#fff;border-radius:4px;padding:0 5px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--border-strong);border-radius:999px;padding:0 8px;margin-left:6px;color:var(--text-muted);white-space:nowrap}
 .tag.cur{background:var(--secondary);border-color:var(--secondary);color:#fff}
+.chart{margin:0 0 6px}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.chart .col{cursor:pointer}
+.chart .col:hover .hit,.chart .col.sel .hit{fill:color-mix(in srgb,var(--primary) 9%,transparent)}
+.chart .read{min-height:1.6em;font-size:13.5px;margin:2px 0 10px;color:var(--text-muted)}
+.chart .read b{color:var(--text)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text-muted);margin-top:10px}
 .houi{display:block;width:100%;max-width:340px;margin:0 auto}
 .houi text{font-family:var(--font-serif)}
@@ -136,7 +142,7 @@ table.r52 td.pd{white-space:nowrap;font-family:var(--font-mono);font-size:12.5px
 <script>
 "use strict";
 /* ===== 計算の中身（画面に依存しない） ===== */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
 const TRIGRAMS = ['', '乾', '兌', '離', '震', '巽', '坎', '艮', '坤'];   // 余り 1〜7、割り切れたら 8=坤
@@ -164,6 +170,8 @@ const STAGES = [
   { mark: '○', mean: '収穫、充実' },
   { mark: '●', mean: '腐敗、裏切り' },
 ];
+// グラフの高さ。元の Excel の山の形（1 が底、7 で頂上、8〜11 は頂上の段、12 で落ちる）
+const STAGE_HEIGHT = [0, 0, 1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 1];
 const RHYTHM52 = [
   '自分の売り込みに使う',
   '一時的なプランを考えることが成功する',
@@ -441,6 +449,46 @@ function houiSvg(dirs) {
     ${nesw}${items}</svg>`;
 }
 
+
+/* 運のグラフ。pts = [{x: 見出し, sub: 支, n: 段階, mark, mean, cur, title}] */
+function chartSvg(pts, W) {
+  const H = 190, padL = 14, padR = 14, top = 34, bottom = 44, plotH = H - top - bottom;
+  const step = (W - padL - padR) / pts.length, cx = (i) => padL + step * (i + 0.5), cy = (n) => top + plotH * (1 - STAGE_HEIGHT[n] / 6);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${cx(i).toFixed(1)} ${cy(p.n).toFixed(1)}`).join(' ');
+  const area = `${line} L${cx(pts.length - 1).toFixed(1)} ${top + plotH} L${cx(0).toFixed(1)} ${top + plotH} Z`;
+  const fs = step < 26 ? 10 : 12;
+  const cols = pts.map((p, i) => `<g class="col${p.cur ? ' sel' : ''}" data-i="${i}">
+      <rect class="hit" x="${(cx(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}" fill="transparent"/>
+      ${p.cur ? `<line x1="${cx(i)}" y1="${top - 6}" x2="${cx(i)}" y2="${top + plotH}" stroke="var(--secondary)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+      <text x="${cx(i)}" y="${cy(p.n) - 11}" text-anchor="middle" font-size="${step < 26 ? 11 : 13}" fill="var(--text)">${p.mark}</text>
+      <circle cx="${cx(i)}" cy="${cy(p.n)}" r="${p.cur ? 6 : 4.5}" fill="${p.cur ? 'var(--secondary)' : 'var(--primary)'}" stroke="var(--surface)" stroke-width="2"/>
+      <text x="${cx(i)}" y="${H - 24}" text-anchor="middle" font-size="${fs}" fill="${p.cur ? 'var(--text)' : 'var(--text-muted)'}" font-weight="${p.cur ? 600 : 400}" style="font-family:var(--font-mono)">${p.x}</text>
+      <text x="${cx(i)}" y="${H - 8}" text-anchor="middle" font-size="${fs + 1}" fill="var(--text-muted)" style="font-family:var(--font-serif)">${p.sub}</text>
+    </g>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="運の上がり下がりのグラフ">
+    <line x1="${padL}" y1="${top + plotH}" x2="${W - padR}" y2="${top + plotH}" stroke="var(--border-strong)"/>
+    <line x1="${padL}" y1="${top}" x2="${W - padR}" y2="${top}" stroke="var(--border)" stroke-dasharray="2 4"/>
+    <path d="${area}" fill="color-mix(in srgb,var(--primary) 10%,transparent)"/>
+    <path d="${line}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${cols}</svg>`;
+}
+function mountChart(el, pts) {
+  const draw = () => {
+    const W = Math.max(260, Math.floor(el.clientWidth));
+    el.innerHTML = chartSvg(pts, W) + '<div class="read" aria-live="polite"></div>';
+    const read = $('.read', el), show = (i) => {
+      const p = pts[i]; read.innerHTML = `${esc(p.title)}　<b>${p.mark} ${p.n}　${esc(p.mean)}</b>${p.cur ? '　<span style="font-size:12px">（点を押すと切り替わります）</span>' : ''}`;
+      el.querySelectorAll('.col').forEach((g) => g.classList.toggle('sel', +g.dataset.i === i));
+    };
+    const cur = Math.max(0, pts.findIndex((p) => p.cur));
+    show(cur);
+    el.querySelectorAll('.col').forEach((g) => { const i = +g.dataset.i; g.onmouseenter = () => show(i); g.onclick = () => show(i); });
+    $('svg', el).onmouseleave = () => show(cur);
+  };
+  draw(); el._redraw = draw;
+}
+window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => document.querySelectorAll('.chart').forEach((el) => el._redraw && el._redraw()), 150); });
+
 function viewDetail(p) {
   if (!p) return viewList();
   setHeader(fullName(p), true);
@@ -494,12 +542,14 @@ function viewDetail(p) {
     </div>
     <section class="card"><h2>年運 <small>年の空亡「${BRANCHES[kx]}」から数える 12 年のめぐり</small></h2>
       <div class="now">今年 ${thisY}年（${BRANCHES[yearBranch(thisY)]}）は <b>${cy.mark} ${cy.n}　${cy.mean}</b></div>
+      <div class="chart" id="chY"></div>
       <table class="un"><thead><tr><th>印</th><th>番</th><th>支</th><th>意味</th><th>西暦</th></tr></thead><tbody>${yearRows}</tbody></table>
       <div class="legend"><span>◎ 絶頂</span><span>○ よい時期</span><span>▲ 注意</span><span>● 空亡とその前後</span></div>
     </section>
     <div class="two">
       <section class="card"><h2>月運 <small>月の空亡「${BRANCHES[mx]}」から</small></h2>
         <div class="now">今月 ${thisM}月（${BRANCHES[mod(thisM, 12)]}）は <b>${cm.mark} ${cm.n}　${cm.mean}</b></div>
+        <div class="chart" id="chM"></div>
         <table class="un"><thead><tr><th>印</th><th>番</th><th>支</th><th>月</th><th>意味</th></tr></thead><tbody>${monthRows}</tbody></table>
       </section>
       <section class="card"><h2>方位 <small>年の空亡「${BRANCHES[kx]}」から</small></h2>
@@ -512,6 +562,13 @@ function viewDetail(p) {
       <table class="un r52"><thead><tr><th>期</th><th>期間</th><th>過ごし方</th></tr></thead><tbody>${r52Rows}</tbody></table>
       <p class="muted" style="margin:10px 0 0">誕生日（${md(r52[0].from)}）から 52 日ずつの 7 期。第 7 期は次の誕生日の前日までです。</p>
     </section>`;
+  const yPts = [];
+  const narrow = app.clientWidth < 520;   // 携帯では 12 年分、広い画面では 16 年分
+  for (let y = thisY - (narrow ? 1 : 3); y <= thisY + (narrow ? 10 : 12); y++) { const s = yst[stageOfYear(kx, y) - 1]; yPts.push({ x: "'" + String(y).slice(2), sub: BRANCHES[s.branch], n: s.n, mark: s.mark, mean: s.mean, cur: y === thisY, title: `${y}年（${BRANCHES[s.branch]}）` }); }
+  mountChart($('#chY'), yPts);
+  const mPts = [];
+  for (let m = 1; m <= 12; m++) { const s = mst[stageOfMonth(mx, m) - 1]; mPts.push({ x: m + '月', sub: BRANCHES[s.branch], n: s.n, mark: s.mark, mean: s.mean, cur: m === thisM, title: `${m}月（${BRANCHES[s.branch]}）` }); }
+  mountChart($('#chM'), mPts);
   if ($('#edit')) $('#edit').onclick = () => viewForm(p);
 }
 
