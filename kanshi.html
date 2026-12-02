@@ -142,7 +142,7 @@ table.r52 td.pd{white-space:nowrap;font-family:var(--font-mono);font-size:12.5px
 <script>
 "use strict";
 /* ===== 計算の中身（画面に依存しない） ===== */
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
 const TRIGRAMS = ['', '乾', '兌', '離', '震', '巽', '坎', '艮', '坤'];   // 余り 1〜7、割り切れたら 8=坤
@@ -492,7 +492,11 @@ window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz =
 function viewDetail(p) {
   if (!p) return viewList();
   setHeader(fullName(p), true);
-  const now = new Date(), thisY = now.getFullYear(), thisM = now.getMonth() + 1;
+  const qd = new URLSearchParams(location.search).get('today');            // 確認用: ?today=2027-01-15
+  const now = qd ? new Date(qd + 'T12:00:00') : new Date(), calY = now.getFullYear(), thisM = now.getMonth() + 1;
+  // 年運の「今年」は立春で切り替える（月運の「今月」は暦の月のまま）
+  const risshun = setsuDay(calY, 2);
+  const thisY = (thisM === 1 || (thisM === 2 && now.getDate() < risshun)) ? calY - 1 : calY;
   const P = pillars(p.y, p.m, p.d), ns = nameStrokes(p), H = hexagram(p.y, p.m, p.d, ns.total);
   const cols = [P.year, P.month, P.day];
   const kx = P.year.kubou, mx = P.month.kubou;
@@ -541,9 +545,10 @@ function viewDetail(p) {
       <section class="card"><h2>卦 <small>一生の守り神</small></h2>${hexHtml}</section>
     </div>
     <section class="card"><h2>年運 <small>年の空亡「${BRANCHES[kx]}」から数える 12 年のめぐり</small></h2>
-      <div class="now">今年 ${thisY}年（${BRANCHES[yearBranch(thisY)]}）は <b>${cy.mark} ${cy.n}　${cy.mean}</b></div>
+      <div class="now">${thisY === calY ? `今年 ${thisY}年（${BRANCHES[yearBranch(thisY)]}）は` : `いまは ${thisY}年（${BRANCHES[yearBranch(thisY)]}）の運`} <b>${cy.mark} ${cy.n}　${cy.mean}</b>${thisY === calY ? '' : `<br><span style="font-size:12.5px">${calY}年の運は立春（2/${risshun}）から</span>`}</div>
       <div class="chart" id="chY"></div>
       <table class="un"><thead><tr><th>印</th><th>番</th><th>支</th><th>意味</th><th>西暦</th></tr></thead><tbody>${yearRows}</tbody></table>
+      <p class="muted" style="margin:10px 0 0">年は立春（2 月 4 日ごろ）で切り替わります。${calY}年の立春は 2/${risshun}。</p>
       <div class="legend"><span>◎ 絶頂</span><span>○ よい時期</span><span>▲ 注意</span><span>● 空亡とその前後</span></div>
     </section>
     <div class="two">
